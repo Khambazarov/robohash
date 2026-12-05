@@ -4,49 +4,124 @@ import { faker } from "@faker-js/faker";
 const firstName = faker.person.firstName();
 ---
 
-<form class="flex flex-col justify-between h-screen">
+<form id="nameForm" class="robo-form mx-auto flex w-full max-w-lg flex-col items-center gap-8 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10">
+  <div class="flex w-full flex-col items-center gap-4">
   <label
-    class="flex justify-center mt-32 text-5xl text-cyan-700 font-extrabold"
-    for="userInput">{firstName}</label
+  id="robotName"
+  aria-live="polite"
+  class="w-full break-words text-center text-3xl text-cyan-700 font-extrabold sm:text-5xl"
+  for="userInput">{firstName}</label
   >
+  <button
+      id="randomNameButton"
+      type="button"
+      class="inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl bg-cyan-700 px-5 py-3 text-base font-bold text-white cursor-pointer transition-colors duration-300 hover:bg-cyan-600 active:bg-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700"
+      >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        class="shrink-0"
+      >
+        <path d="m16 3 4 4-4 4" />
+        <path d="M4 11V9a2 2 0 0 1 2-2h14" />
+        <path d="m8 21-4-4 4-4" />
+        <path d="M20 13v2a2 2 0 0 1-2 2H4" />
+      </svg>
+      <span>Random Name</span>
+      </button
+    >
+  </div>
+  <div class="flex w-full flex-1 items-center justify-center py-4">
   <img
-    class="m-auto bg-cyan-700 mt-52 rounded-t-full animate-bounce"
+    class="block h-auto w-full"
     id="robohashImage"
-    src={`https://robohash.org/${firstName}`}
-    alt="Robohash Image"
+    src={`https://robohash.org/${encodeURIComponent(firstName)}`}
+    alt={`Robot avatar for ${firstName}`}
     width="400"
+    height="400"
   />
-  <div class="flex justify-center mb-4">
+  </div>
+  <div class="w-full">
+    <label for="userInput" class="mb-2 block text-sm font-semibold text-cyan-800">Your name</label>
+    <div class="flex items-stretch gap-2">
     <input
-      class="min-w-60 text-center text-2xl"
+      class="min-w-0 flex-1 rounded-xl border-2 border-cyan-700 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
       id="userInput"
       type="text"
       name="userInput"
-      autofocus
+      placeholder="Enter a name"
+      autocomplete="given-name"
+      enterkeyhint="go"
+      aria-describedby="nameError"
     />
     <button
-      class="bg-cyan-700 min-w-20 text-5xl font-extrabold text-white h-16 hover:bg-cyan-500 duration-300"
+      type="submit"
+      aria-label="Use this name"
+      class="min-h-12 w-12 shrink-0 rounded-xl bg-cyan-700 text-3xl font-bold text-white cursor-pointer transition-colors duration-300 hover:bg-cyan-600 active:bg-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
       >+</button
     >
   </div>
+    <p id="nameError" class="mt-2 text-sm text-red-700" role="alert" hidden></p>
+  </div>
 </form>
 
+<style>
+  .robo-form {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+</style>
+
 <script>
-  document.querySelector("form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const value = (e.target as HTMLFormElement).userInput.value.trim();
-    const capitalizedValue = value
-      .toLowerCase()
-      .split(" ")
-      .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" ");
-    if (capitalizedValue) {
-      (document.querySelector("label") as HTMLElement).textContent =
-        capitalizedValue;
-      (document.querySelector("#robohashImage") as HTMLImageElement).src =
-        `https://robohash.org/${capitalizedValue}`;
-    } else {
-      alert("Trage einen Namen ein.");
-    }
-  });
+  import { faker } from "@faker-js/faker";
+
+  const form = document.querySelector<HTMLFormElement>("#nameForm");
+  const input = document.querySelector<HTMLInputElement>("#userInput");
+  const nameLabel = document.querySelector<HTMLElement>("#robotName");
+  const image = document.querySelector<HTMLImageElement>("#robohashImage");
+  const error = document.querySelector<HTMLElement>("#nameError");
+
+  if (form && input && nameLabel && image && error) {
+    const clearError = () => {
+      error.hidden = true;
+      error.textContent = "";
+      input.removeAttribute("aria-invalid");
+    };
+
+    const updateRobot = (name: string) => {
+      nameLabel.textContent = name;
+      image.src = `https://robohash.org/${encodeURIComponent(name)}`;
+      image.alt = `Robot avatar for ${name}`;
+      clearError();
+    };
+
+    document.querySelector("#randomNameButton")?.addEventListener("click", () => {
+      updateRobot(faker.person.firstName());
+    });
+
+    input.addEventListener("input", clearError);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (name) {
+        input.value = name;
+        updateRobot(name);
+      } else {
+        error.textContent = "Please enter a name.";
+        error.hidden = false;
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+      }
+    });
+  }
 </script>
